@@ -1,0 +1,16 @@
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.crt
+node_modules/
+.next/
+graphify-out/
+.DS_Store
+wa/letsencrypt/
+wa/jibri-recordings/
+synapse/media_store/
+mautrix-discord/*.db
+mautrix-discord/*.db-*
+mautrix-discord/logs/

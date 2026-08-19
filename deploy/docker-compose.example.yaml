@@ -1,0 +1,499 @@
+services:
+  reverse-proxy:
+    image: traefik:v3.6.1
+    command:
+      - --log.level=WARN
+      - --providers.docker
+      - --providers.docker.exposedbydefault=false
+      - --entryPoints.web.address=:80
+      - --entryPoints.web.transport.respondingTimeouts.readTimeout=0
+      - --entryPoints.web.transport.respondingTimeouts.writeTimeout=0
+      - --entryPoints.web.transport.respondingTimeouts.idleTimeout=3600s
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+    restart: unless-stopped
+
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    command: tunnel --no-autoupdate run
+    environment:
+      - TUNNEL_TOKEN=${TUNNEL_TOKEN}
+    restart: unless-stopped
+    depends_on:
+      - reverse-proxy
+
+  play:
+    image: thecodingmachine/workadventure-play:v1.28.9
+    environment:
+      - DEBUG_MODE=false
+      - JITSI_URL=jitsi.supersmartagents.com
+      - JITSI_PRIVATE_MODE=${JITSI_PRIVATE_MODE}
+      - ENABLE_MAP_EDITOR=true
+      - MAP_EDITOR_ALLOWED_USERS=
+      - MAP_EDITOR_ALLOW_ALL_USERS=false
+      - PUSHER_URL=https://app.supersmartagents.com/
+      - ICON_URL=/icon
+      - TURN_SERVER=turn:standard.relay.metered.ca:80,turn:standard.relay.metered.ca:80?transport=tcp,turn:standard.relay.metered.ca:443,turns:standard.relay.metered.ca:443?transport=tcp
+      - TURN_USER=${TURN_USER}
+      - TURN_PASSWORD=${TURN_PASSWORD}
+      - TURN_STATIC_AUTH_SECRET=${TURN_STATIC_AUTH_SECRET}
+      - STUN_SERVER=stun:stun.relay.metered.ca:80
+      - SKIP_RENDER_OPTIMIZATIONS=false
+      - MAX_PER_GROUP=4
+      - MAX_USERNAME_LENGTH=10
+      - DISABLE_ANONYMOUS=false
+      - DISABLE_NOTIFICATIONS=false
+      - SECRET_KEY=${SECRET_KEY}
+      - API_URL=back:50051
+      - FRONT_URL=/
+      - INTERNAL_MAP_STORAGE_URL=http://map-storage:3000
+      - PUBLIC_MAP_STORAGE_URL=https://app.supersmartagents.com/map-storage
+      - START_ROOM_URL=/_/global/workadventure.github.io/map-starter-kit/office.tmj
+      - OPENID_PROMPT=login
+      - OPENID_WOKA_NAME_POLICY=user_input
+      - OPENID_CLIENT_ID=
+      - OPENID_CLIENT_SECRET=${OPENID_CLIENT_SECRET}
+      - OPENID_CLIENT_ISSUER=
+      - OPENID_PROFILE_SCREEN_PROVIDER=
+      - OPENID_SCOPE=
+      - OPENID_USERNAME_CLAIM=
+      - OPENID_LOCALE_CLAIM=
+      - OPENID_LOGOUT_REDIRECT_URL=
+      - FALLBACK_LOCALE=
+      - ENABLE_CHAT=true
+      - ENABLE_CHAT_UPLOAD=true
+      - ENABLE_CHAT_ONLINE_LIST=true
+      - ENABLE_CHAT_DISCONNECTED_LIST=true
+      - ENABLE_TUTORIAL=true
+      - UPLOADER_URL=/uploader
+      - ENABLE_REPORT_ISSUES_MENU=false
+      - REPORT_ISSUES_URL=
+      - ENABLE_OPENAPI_ENDPOINT=true
+      - ADMIN_API_TOKEN=${ADMIN_API_TOKEN}
+      - ADMIN_API_URL=
+      - ADMIN_URL=
+      - ROOM_API_PORT=50051
+      - ROOM_API_SECRET_KEY=${ROOM_API_SECRET_KEY}
+      - GRPC_VERBOSITY=ERROR
+      - GRPC_TRACE=all
+      - SENTRY_ORG=
+      - SENTRY_PROJECT=
+      - SENTRY_DSN_FRONT=
+      - SENTRY_DSN_PUSHER=
+      - SENTRY_ENVIRONMENT=
+      - SENTRY_RELEASE=
+      - SENTRY_TRACES_SAMPLE_RATE=
+      - WOKA_SPEED=
+      - FEATURE_FLAG_BROADCAST_AREAS=
+      - KLAXOON_ENABLED=false
+      - KLAXOON_CLIENT_ID=
+      - YOUTUBE_ENABLED=true
+      - GOOGLE_DRIVE_ENABLED=true
+      - GOOGLE_DOCS_ENABLED=true
+      - GOOGLE_SHEETS_ENABLED=true
+      - GOOGLE_SLIDES_ENABLED=true
+      - ERASER_ENABLED=true
+      - EXCALIDRAW_ENABLED=true
+      - EXCALIDRAW_DOMAINS=excalidraw.com
+      - EMBEDDED_DOMAINS_WHITELIST=
+      - CARDS_ENABLED=true
+      - TLDRAW_ENABLED=true
+      - MINIMUM_DISTANCE=64
+      - GOOGLE_DRIVE_PICKER_CLIENT_ID=
+      - GOOGLE_DRIVE_PICKER_APP_ID=
+      - MAP_STORAGE_API_TOKEN=${MAP_STORAGE_API_TOKEN}
+      - MATRIX_API_URI=http://synapse:8008/
+      - MATRIX_PUBLIC_URI=https://matrix.supersmartagents.com/
+      - MATRIX_ADMIN_USER=admin
+      - MATRIX_ADMIN_PASSWORD=${MATRIX_ADMIN_PASSWORD}
+      - MATRIX_DOMAIN=matrix.supersmartagents.com
+      - LIVEKIT_RECORDING_S3_ENDPOINT=
+      - LIVEKIT_RECORDING_S3_ACCESS_KEY=
+      - LIVEKIT_RECORDING_S3_SECRET_KEY=${LIVEKIT_RECORDING_S3_SECRET_KEY}
+      - LIVEKIT_RECORDING_S3_REGION=
+      - LIVEKIT_RECORDING_S3_BUCKET=
+      - LIVEKIT_RECORDING_S3_CDN_ENDPOINT=
+      - MAX_DISPLAYED_VIDEOS=
+    labels:
+      traefik.enable: "true"
+      traefik.http.routers.play.rule: "Host(`app.supersmartagents.com`) && PathPrefix(`/`)"
+      traefik.http.routers.play.entryPoints: "web"
+      traefik.http.routers.play.middlewares: "wa-auth@docker"
+      traefik.http.routers.play.service: play
+      traefik.http.services.play.loadbalancer.server.port: "3000"
+      traefik.http.routers.play-ws.rule: "Host(`app.supersmartagents.com`) && PathPrefix(`/ws/`)"
+      traefik.http.routers.play-ws.entryPoints: "web"
+      traefik.http.routers.play-ws.service: play-ws
+      traefik.http.services.play-ws.loadbalancer.server.port: "3001"
+    restart: unless-stopped
+
+  back:
+    image: thecodingmachine/workadventure-back:v1.28.9
+    environment:
+      - PLAY_URL=https://app.supersmartagents.com
+      - MINIMUM_DISTANCE=64
+      - GROUP_RADIUS=48
+      - SECRET_JITSI_KEY=${SECRET_JITSI_KEY}
+      - ENABLE_MAP_EDITOR=true
+      - SECRET_KEY=${SECRET_KEY}
+      - ADMIN_API_TOKEN=${ADMIN_API_TOKEN}
+      - ADMIN_API_URL=
+      - TURN_SERVER=turn:standard.relay.metered.ca:80,turn:standard.relay.metered.ca:80?transport=tcp,turn:standard.relay.metered.ca:443,turns:standard.relay.metered.ca:443?transport=tcp
+      - TURN_USER=${TURN_USER}
+      - TURN_PASSWORD=${TURN_PASSWORD}
+      - STUN_SERVER=stun:stun.relay.metered.ca:80
+      - JITSI_URL=jitsi.supersmartagents.com
+      - JITSI_ISS=workadventure
+      - BBB_URL=
+      - BBB_SECRET=${BBB_SECRET}
+      - MAX_PER_GROUP=4
+      - STORE_VARIABLES_FOR_LOCAL_MAPS=true
+      - REDIS_HOST=redis
+      - PROMETHEUS_AUTHORIZATION_TOKEN=${PROMETHEUS_AUTHORIZATION_TOKEN}
+      - MAP_STORAGE_URL=map-storage:50053
+      - INTERNAL_MAP_STORAGE_URL=http://map-storage:3000
+      - PUBLIC_MAP_STORAGE_URL=https://app.supersmartagents.com/map-storage
+      - PLAYER_VARIABLES_MAX_TTL=-1
+      - ENABLE_CHAT=true
+      - ENABLE_CHAT_UPLOAD=true
+      - SENTRY_DSN=
+      - SENTRY_RELEASE=
+      - SENTRY_TRACES_SAMPLE_RATE=
+      - MAX_USERS_FOR_WEBRTC=4
+      - LIVEKIT_HOST=
+      - LIVEKIT_API_KEY=${LIVEKIT_API_KEY}
+      - LIVEKIT_API_SECRET=${LIVEKIT_API_SECRET}
+      - LIVEKIT_RECORDING_S3_ENDPOINT=
+      - LIVEKIT_RECORDING_S3_ACCESS_KEY=
+      - LIVEKIT_RECORDING_S3_SECRET_KEY=${LIVEKIT_RECORDING_S3_SECRET_KEY}
+      - LIVEKIT_RECORDING_S3_REGION=
+      - LIVEKIT_RECORDING_S3_BUCKET=
+      - LIVEKIT_RECORDING_S3_CDN_ENDPOINT=
+    labels:
+      traefik.enable: "true"
+      traefik.http.middlewares.strip-api-prefix.stripprefix.prefixes: "/api"
+      traefik.http.routers.back.rule: "Host(`app.supersmartagents.com`) && PathPrefix(`/api`)"
+      traefik.http.routers.back.middlewares: "strip-api-prefix@docker"
+      traefik.http.routers.back.entryPoints: "web"
+      traefik.http.services.back.loadbalancer.server.port: "8080"
+    restart: unless-stopped
+
+  uploader:
+    image: thecodingmachine/workadventure-uploader:v1.28.9
+    environment:
+      - UPLOADER_URL=https://app.supersmartagents.com/uploader
+      - AWS_ACCESS_KEY_ID=
+      - AWS_SECRET_ACCESS_KEY=${AWS_SECRET_ACCESS_KEY}
+      - AWS_DEFAULT_REGION=
+      - AWS_BUCKET=
+      - AWS_URL=
+      - AWS_ENDPOINT=
+      - REDIS_HOST=redis
+      - REDIS_PORT=
+      - ADMIN_API_URL=
+      - ENABLE_CHAT_UPLOAD=true
+      - UPLOAD_MAX_FILESIZE=10485760
+    labels:
+      traefik.enable: "true"
+      traefik.http.middlewares.strip-uploader-prefix.stripprefix.prefixes: "/uploader"
+      traefik.http.routers.uploader.rule: "Host(`app.supersmartagents.com`) && PathPrefix(`/uploader`)"
+      traefik.http.routers.uploader.middlewares: "strip-uploader-prefix@docker"
+      traefik.http.routers.uploader.entryPoints: "web"
+      traefik.http.services.uploader.loadbalancer.server.port: "8080"
+    restart: unless-stopped
+
+  icon:
+    image: matthiasluedtke/iconserver:v3.21.0
+    labels:
+      traefik.enable: "true"
+      traefik.http.middlewares.strip-icon-prefix.stripprefix.prefixes: "/icon"
+      traefik.http.routers.icon.middlewares: "strip-icon-prefix@docker"
+      traefik.http.routers.icon.rule: "Host(`app.supersmartagents.com`) && PathPrefix(`/icon`)"
+      traefik.http.routers.icon.entryPoints: "web"
+      traefik.http.services.icon.loadbalancer.server.port: "8080"
+      traefik.http.routers.lettericons.rule: "Host(`app.supersmartagents.com`) && PathPrefix(`/lettericons`)"
+      traefik.http.routers.lettericons.entryPoints: "web"
+      traefik.http.routers.lettericons.service: "icon"
+    restart: unless-stopped
+
+  redis:
+    image: redis:6
+    command: redis-server --maxmemory 256mb --maxmemory-policy allkeys-lru
+    volumes:
+      - redisdata:/data
+    restart: unless-stopped
+
+  maps:
+    image: nginx:alpine
+    volumes:
+      - ./maps:/usr/share/nginx/html:ro
+      - ./maps-nginx.conf:/etc/nginx/nginx.conf:ro
+    labels:
+      traefik.enable: "true"
+      traefik.http.middlewares.strip-maps-prefix.stripprefix.prefixes: "/maps"
+      traefik.http.routers.maps.rule: "Host(`app.supersmartagents.com`) && PathPrefix(`/maps`)"
+      traefik.http.routers.maps.middlewares: "strip-maps-prefix@docker"
+      traefik.http.routers.maps.entryPoints: "web"
+      traefik.http.services.maps.loadbalancer.server.port: "80"
+    restart: unless-stopped
+
+  map-storage:
+    image: thecodingmachine/workadventure-map-storage:v1.28.9
+    environment:
+      API_URL: "back:50051"
+      PROMETHEUS_AUTHORIZATION_TOKEN: "${PROMETHEUS_AUTHORIZATION_TOKEN}"
+      ENABLE_BEARER_AUTHENTICATION: "false"
+      ENABLE_BASIC_AUTHENTICATION: "true"
+      ENABLE_DIGEST_AUTHENTICATION: "false"
+      AUTHENTICATION_USER: "admin"
+      AUTHENTICATION_PASSWORD: "${AUTHENTICATION_PASSWORD}"
+      AUTHENTICATION_TOKEN: "${AUTHENTICATION_TOKEN}"
+      AUTHENTICATION_VALIDATOR_URL: ""
+      SENTRY_DSN: ""
+      SENTRY_RELEASE: ""
+      SENTRY_ENVIRONMENT: ""
+      SENTRY_TRACES_SAMPLE_RATE: ""
+      SECRET_KEY: "${SECRET_KEY}"
+      PATH_PREFIX: "/map-storage"
+      ENTITY_COLLECTION_URLS: "https://app.supersmartagents.com/collections/FurnitureCollection.json,https://app.supersmartagents.com/collections/OfficeCollection.json"
+      MAP_STORAGE_API_TOKEN: "${MAP_STORAGE_API_TOKEN}"
+      PUSHER_URL: "https://app.supersmartagents.com/"
+    volumes:
+      - map-storage-data:/maps
+    labels:
+      traefik.enable: "true"
+      traefik.http.middlewares.strip-map-storage-prefix.stripprefix.prefixes: "/map-storage"
+      traefik.http.routers.map-storage.middlewares: "strip-map-storage-prefix@docker"
+      traefik.http.routers.map-storage.rule: "Host(`app.supersmartagents.com`) && PathPrefix(`/map-storage`)"
+      traefik.http.routers.map-storage.entryPoints: "web"
+      traefik.http.services.map-storage.loadbalancer.server.port: "3000"
+    restart: unless-stopped
+
+  auth-verifier:
+    image: node:20-alpine
+    command: node /app/verify.js
+    environment:
+      - AUTH_SECRET=${AUTH_SECRET}
+      - LOGIN_URL=https://auth.supersmartagents.com/login
+    volumes:
+      - ./auth-verifier:/app
+    labels:
+      traefik.enable: "true"
+      traefik.http.services.auth-verifier.loadbalancer.server.port: "3000"
+      traefik.http.middlewares.wa-auth.forwardAuth.address: "http://auth-verifier:3000/verify"
+      traefik.http.middlewares.wa-auth.forwardAuth.trustForwardHeader: "true"
+    restart: unless-stopped
+
+  synapse-db:
+    image: postgres:14-alpine
+    environment:
+      POSTGRES_USER: synapse
+      POSTGRES_PASSWORD: "${POSTGRES_PASSWORD}"
+      POSTGRES_INITDB_ARGS: "--encoding=UTF-8 --lc-collate=C --lc-ctype=C"
+    volumes:
+      - synapse-db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U synapse"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  synapse:
+    image: matrixdotorg/synapse:latest
+    user: "0:0"
+    environment:
+      SYNAPSE_CONFIG_PATH: /data/homeserver.yaml
+      UID: "0"
+      GID: "0"
+    volumes:
+      - ./synapse:/data
+      - ./mautrix-discord:/bridges/mautrix-discord
+    depends_on:
+      synapse-db:
+        condition: service_healthy
+    labels:
+      traefik.enable: "true"
+      traefik.http.routers.synapse.rule: "Host(`matrix.supersmartagents.com`)"
+      traefik.http.routers.synapse.entryPoints: "web"
+      traefik.http.services.synapse.loadbalancer.server.port: "8008"
+    restart: unless-stopped
+
+  mautrix-discord:
+    image: dock.mau.dev/mautrix/discord:latest
+    volumes:
+      - ./mautrix-discord:/data
+    depends_on:
+      - synapse
+    restart: unless-stopped
+
+  # Jitsi Meet (self-hosted video conferencing with JWT auth)
+  jitsi-web:
+    image: jitsi/web:stable-9823
+    environment:
+      - ENABLE_AUTH=1
+      - AUTH_TYPE=jwt
+      - JWT_APP_ID=workadventure
+      - JWT_APP_SECRET=${JWT_APP_SECRET}
+      - JWT_ACCEPTED_ISSUERS=workadventure
+      - JWT_ACCEPTED_AUDIENCES=
+      - ENABLE_GUESTS=1
+      - XMPP_AUTH_DOMAIN=auth.meet.jitsi
+      - XMPP_BOSH_URL_BASE=http://prosody:5280
+      - XMPP_DOMAIN=meet.jitsi
+      - XMPP_GUEST_DOMAIN=guest.meet.jitsi
+      - XMPP_MUC_DOMAIN=muc.meet.jitsi
+      - XMPP_RECORDER_DOMAIN=recorder.meet.jitsi
+      - XMPP_INTERNAL_MUC_DOMAIN=internal-muc.meet.jitsi
+      - ENABLE_RECORDING=1
+      - ENABLE_XMPP_WEBSOCKET=1
+      - PUBLIC_URL=https://jitsi.supersmartagents.com
+      - TZ=America/New_York
+    volumes:
+      - jitsi-web-config-v2:/config:Z
+      - jitsi-web-crontabs-v2:/var/spool/cron/crontabs:Z
+      - jitsi-transcripts-v2:/usr/share/jitsi-meet/transcripts:Z
+    labels:
+      traefik.enable: "true"
+      traefik.http.routers.jitsi-web.rule: "Host(`jitsi.supersmartagents.com`)"
+      traefik.http.routers.jitsi-web.entryPoints: "web"
+      traefik.http.services.jitsi-web.loadbalancer.server.port: "80"
+    networks:
+      default:
+      meet.jitsi:
+    restart: unless-stopped
+
+  prosody:
+    image: jitsi/prosody:stable-9823
+    environment:
+      - ENABLE_AUTH=1
+      - AUTH_TYPE=jwt
+      - JWT_APP_ID=workadventure
+      - JWT_APP_SECRET=${JWT_APP_SECRET}
+      - JWT_ACCEPTED_ISSUERS=workadventure
+      - JWT_ACCEPTED_AUDIENCES=
+      - ENABLE_GUESTS=1
+      - JICOFO_AUTH_PASSWORD=${JICOFO_AUTH_PASSWORD}
+      - JVB_AUTH_PASSWORD=${JVB_AUTH_PASSWORD}
+      - XMPP_AUTH_DOMAIN=auth.meet.jitsi
+      - XMPP_DOMAIN=meet.jitsi
+      - XMPP_GUEST_DOMAIN=guest.meet.jitsi
+      - XMPP_MUC_DOMAIN=muc.meet.jitsi
+      - XMPP_INTERNAL_MUC_DOMAIN=internal-muc.meet.jitsi
+      - XMPP_RECORDER_DOMAIN=recorder.meet.jitsi
+      - XMPP_HIDDEN_DOMAIN=hidden.meet.jitsi
+      - XMPP_CROSS_DOMAIN=true
+      - ENABLE_RECORDING=1
+      - ENABLE_XMPP_WEBSOCKET=1
+      - XMPP_MUC_MODULES=muc_allowners
+      - JIBRI_XMPP_USER=jibri
+      - JIBRI_XMPP_PASSWORD=${JIBRI_XMPP_PASSWORD}
+      - JIBRI_RECORDER_USER=recorder
+      - JIBRI_RECORDER_PASSWORD=${JIBRI_RECORDER_PASSWORD}
+      - TZ=America/New_York
+    expose:
+      - "5222"
+      - "5269"
+      - "5347"
+      - "5280"
+    volumes:
+      - jitsi-prosody-config-v2:/config:Z
+      - jitsi-prosody-plugins-v2:/prosody-plugins-custom:Z
+    networks:
+      meet.jitsi:
+        aliases:
+          - xmpp.meet.jitsi
+    restart: unless-stopped
+
+  jicofo:
+    image: jitsi/jicofo:stable-9823
+    environment:
+      - AUTH_TYPE=jwt
+      - JICOFO_AUTH_PASSWORD=${JICOFO_AUTH_PASSWORD}
+      - XMPP_AUTH_DOMAIN=auth.meet.jitsi
+      - XMPP_DOMAIN=meet.jitsi
+      - XMPP_MUC_DOMAIN=muc.meet.jitsi
+      - XMPP_INTERNAL_MUC_DOMAIN=internal-muc.meet.jitsi
+      - XMPP_SERVER=xmpp.meet.jitsi
+      - ENABLE_RECORDING=1
+      - JIBRI_BREWERY_MUC=jibribrewery
+      - JIBRI_PENDING_TIMEOUT=90
+      - TZ=America/New_York
+    depends_on:
+      - prosody
+    volumes:
+      - jitsi-jicofo-config-v2:/config:Z
+    networks:
+      meet.jitsi:
+    restart: unless-stopped
+
+  jvb:
+    image: jitsi/jvb:stable-9823
+    environment:
+      - JVB_AUTH_PASSWORD=${JVB_AUTH_PASSWORD}
+      - JVB_ADVERTISE_IPS=192.168.50.197
+      - JVB_PORT=10000
+      - JVB_STUN_SERVERS=stun:stun.relay.metered.ca:80
+      - XMPP_AUTH_DOMAIN=auth.meet.jitsi
+      - XMPP_INTERNAL_MUC_DOMAIN=internal-muc.meet.jitsi
+      - XMPP_SERVER=xmpp.meet.jitsi
+      - TZ=America/New_York
+    depends_on:
+      - prosody
+    ports:
+      - "10000:10000/udp"
+    volumes:
+      - jitsi-jvb-config-v2:/config:Z
+    networks:
+      meet.jitsi:
+    restart: unless-stopped
+
+  jibri:
+    image: jitsi/jibri:stable-9823
+    restart: unless-stopped
+    shm_size: '2gb'
+    cap_add:
+      - SYS_ADMIN
+    environment:
+      - DISPLAY=:0
+      - ENABLE_RECORDING=1
+      - JIBRI_XMPP_USER=jibri
+      - JIBRI_XMPP_PASSWORD=${JIBRI_XMPP_PASSWORD}
+      - JIBRI_RECORDER_USER=recorder
+      - JIBRI_RECORDER_PASSWORD=${JIBRI_RECORDER_PASSWORD}
+      - JIBRI_BREWERY_MUC=jibribrewery
+      - JIBRI_PENDING_TIMEOUT=90
+      - JIBRI_RECORDING_DIR=/config/recordings
+      - JIBRI_RECORDING_RESOLUTION=1280x720
+      - XMPP_AUTH_DOMAIN=auth.meet.jitsi
+      - XMPP_DOMAIN=meet.jitsi
+      - XMPP_INTERNAL_MUC_DOMAIN=internal-muc.meet.jitsi
+      - XMPP_MUC_DOMAIN=muc.meet.jitsi
+      - XMPP_RECORDER_DOMAIN=recorder.meet.jitsi
+      - XMPP_HIDDEN_DOMAIN=hidden.meet.jitsi
+      - XMPP_SERVER=xmpp.meet.jitsi
+      - PUBLIC_URL=https://jitsi.supersmartagents.com
+      - TZ=America/New_York
+    volumes:
+      - jitsi-jibri-config:/config:Z
+      - "/volume1/Coding 2026/Workadventure/Recordings:/config/recordings:Z"
+    depends_on:
+      - jicofo
+    networks:
+      meet.jitsi:
+
+networks:
+  meet.jitsi:
+
+volumes:
+  redisdata:
+  map-storage-data:
+  synapse-db-data:
+  jitsi-web-config-v2:
+  jitsi-web-crontabs-v2:
+  jitsi-transcripts-v2:
+  jitsi-prosody-config-v2:
+  jitsi-prosody-plugins-v2:
+  jitsi-jicofo-config-v2:
+  jitsi-jvb-config-v2:
+  jitsi-jibri-config:
