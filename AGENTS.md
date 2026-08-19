@@ -12,7 +12,7 @@ Do not copy the live NAS compose or `.env` into notes, commits, or `qmem store`.
 
 - This SSD repo is the Orca worktree and the indexed source.
 - Live runtime: `/Volumes/docker/workadventure` on the NAS SMB share.
-- Start room (production): `/_/global/workadventure.github.io/map-starter-kit/office.tmj`
+- Start room (production): `/_/global/workadventure.github.io/nature-office/map.json`
 
 ## Auth
 

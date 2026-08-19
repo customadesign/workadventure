@@ -32,7 +32,7 @@ WorkAdventure `v1.28.9`:
 - mautrix-discord
 - Jitsi web / prosody / jicofo / jvb / jibri `stable-9823`
 
-Start room env: `START_ROOM_URL=/_/global/workadventure.github.io/map-starter-kit/office.tmj`
+Start room env (set 2026-08-19): `START_ROOM_URL=/_/global/workadventure.github.io/nature-office/map.json`
 
 ## Secret handling
 
