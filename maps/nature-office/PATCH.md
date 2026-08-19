@@ -15,3 +15,11 @@ which GitHub Pages returns as 404.
 This copy substitutes the map's own configuration defaults (Eraser canvas URLs) into `openWebsite`, and drops the empty west exit URL. Served from the NAS maps nginx at:
 
 `https://app.supersmartagents.com/maps/nature-office/map.json`
+
+
+## Jitsi rooms
+
+Meeting tiles use `jitsiTrigger: onenter` so walking in starts Jitsi inside
+WorkAdventure with a JWT. Opening `https://jitsi.supersmartagents.com/<room>`
+in a normal tab has no token (`AUTH_TYPE=jwt`) and stays on the dark Jitsi
+shell. Stay in the map, or pop out only if the URL still has `?jwt=`.
