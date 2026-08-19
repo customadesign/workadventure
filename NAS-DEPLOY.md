@@ -38,6 +38,8 @@ The map files live in the NAS `maps/nature-office/` bind mount (Traefik `/maps` 
 
 `https://app.supersmartagents.com/` is a Traefik `Path(/)` redirect (priority 200) to the Nature office start room. That bypasses WorkAdventure’s `localStorage.lastRoomUrl` restore, which otherwise sends returning browsers back to whatever map they last visited. Auth-verifier and wa-auth also rewrite a bare `/` login redirect to the same room.
 
+Jitsi (`jitsi.supersmartagents.com`) is JWT-authenticated. Nature office rooms join **inside** WorkAdventure on enter (External API + JWT). Do not expect a bare `https://jitsi.supersmartagents.com/<room>` tab to be the intended UI. Live flags: `DISABLE_DEEP_LINKING=1`, `JWT_ALLOW_EMPTY=1` (guest join if a tab does pop out), `ENABLE_PREJOIN_PAGE=0`. After recreating `prosody`, restart `jicofo` and `jvb` so they rejoin the brewery.
+
 ## Secret handling
 
 The live compose file embeds secret values. This repo keeps only `deploy/docker-compose.example.yaml` with `${VAR}` placeholders and `deploy/.env.example` with names. Do not copy the live compose into git, Obsidian, Graphify, or Qdrant.

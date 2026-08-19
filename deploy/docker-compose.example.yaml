@@ -346,6 +346,10 @@ services:
       - JWT_ACCEPTED_ISSUERS=workadventure
       - JWT_ACCEPTED_AUDIENCES=jitsi,workadventure
       - ENABLE_GUESTS=1
+      - JWT_ALLOW_EMPTY=1
+      - DISABLE_DEEP_LINKING=1
+      - ENABLE_PREJOIN_PAGE=0
+      - ENABLE_WELCOME_PAGE=0
       - XMPP_AUTH_DOMAIN=auth.meet.jitsi
       - XMPP_BOSH_URL_BASE=http://prosody:5280
       - XMPP_DOMAIN=meet.jitsi
@@ -381,6 +385,7 @@ services:
       - JWT_ACCEPTED_ISSUERS=workadventure
       - JWT_ACCEPTED_AUDIENCES=jitsi,workadventure
       - ENABLE_GUESTS=1
+      - JWT_ALLOW_EMPTY=1
       - JICOFO_AUTH_PASSWORD=${JICOFO_AUTH_PASSWORD}
       - JVB_AUTH_PASSWORD=${JVB_AUTH_PASSWORD}
       - XMPP_AUTH_DOMAIN=auth.meet.jitsi
