@@ -10,9 +10,18 @@ const COOKIE_NAME = "wa-session";
 const PORT = 3000;
 
 function appRedirectPath(forwardedUri) {
-  const path = forwardedUri || "/";
-  if (path === "/" || path === "") return START_ROOM_URL;
-  return path;
+  let path = forwardedUri || "/";
+  try {
+    if (path.startsWith("http://") || path.startsWith("https://")) {
+      path = new URL(path).pathname;
+    }
+  } catch {
+    return START_ROOM_URL;
+  }
+  if (path.startsWith("/_/global/app.supersmartagents.com/maps/nature-office/")) {
+    return path;
+  }
+  return START_ROOM_URL;
 }
 
 if (!SECRET) {

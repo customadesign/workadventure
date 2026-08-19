@@ -14,6 +14,7 @@ Do not copy the live NAS compose or `.env` into notes, commits, or `qmem store`.
 - Live runtime: `/Volumes/docker/workadventure` on the NAS SMB share.
 - Start room (production): `/_/global/app.supersmartagents.com/maps/nature-office/map.json`
 - `https://app.supersmartagents.com/` must 302 to that room. Do not leave `/` as the post-login URL — play restores `lastRoomUrl` for empty paths.
+- Post-login and Traefik must also rewrite the old starter-kit office (`/_/global/workadventure.github.io/...` and `office.tmj`) to Nature office. Returning browsers keep that URL in `lastRoomUrl` and otherwise rejoin the empty old map.
 - Meeting-room websites: use the self-hosted `maps/nature-office` copy. The upstream GitHub Pages map leaves `{{{ PeanutButter }}}` (and sibling room names) unreplaced.
 - Jitsi opens in-map via External API + JWT (`aud=jitsi`, `iss=workadventure`). `JitsiCoWebsite.getUrl()` has no JWT, so a new tab to `jitsi.supersmartagents.com/<prefix>-<room>` used to be a blank page. Live Jitsi now has `DISABLE_DEEP_LINKING=1` and `JWT_ALLOW_EMPTY=1`. Do not print JWT values from access logs.
 

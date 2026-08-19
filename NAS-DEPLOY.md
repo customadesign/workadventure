@@ -38,6 +38,8 @@ The map files live in the NAS `maps/nature-office/` bind mount (Traefik `/maps` 
 
 `https://app.supersmartagents.com/` is a Traefik `Path(/)` redirect (priority 200) to the Nature office start room. That bypasses WorkAdventure’s `localStorage.lastRoomUrl` restore, which otherwise sends returning browsers back to whatever map they last visited. Auth-verifier and wa-auth also rewrite a bare `/` login redirect to the same room.
 
+Old starter-kit office URLs (`/_/global/workadventure.github.io/...` and any `office.tmj` path) are Traefik-redirected to Nature office (router `play-old-maps`, priority 300). Login `resolveAppRedirect` sends every non-Nature-office app URL to that same room so returning users land with everyone else.
+
 Jitsi (`jitsi.supersmartagents.com`) is JWT-authenticated. Nature office rooms join **inside** WorkAdventure on enter (External API + JWT). Do not expect a bare `https://jitsi.supersmartagents.com/<room>` tab to be the intended UI. Live flags: `DISABLE_DEEP_LINKING=1`, `JWT_ALLOW_EMPTY=1` (guest join if a tab does pop out), `ENABLE_PREJOIN_PAGE=0`. After recreating `prosody`, restart `jicofo` and `jvb` so they rejoin the brewery.
 
 ## Secret handling
