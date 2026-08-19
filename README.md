@@ -4,9 +4,9 @@ Self-hosted WorkAdventure for Murphy Consulting's virtual office.
 
 Default start room (production):
 
-`https://app.supersmartagents.com/_/global/workadventure.github.io/nature-office/map.json`
+`https://app.supersmartagents.com/_/global/app.supersmartagents.com/maps/nature-office/map.json`
 
-That is the official [Nature office](https://github.com/workadventure/nature-office) map. The previous starter-kit office is still reachable at `/_/global/workadventure.github.io/map-starter-kit/office.tmj`.
+That is a self-hosted copy of [Nature office](https://github.com/workadventure/nature-office) with meeting-room website placeholders filled in (see `maps/nature-office/PATCH.md`). The previous starter-kit office is still reachable at `/_/global/workadventure.github.io/map-starter-kit/office.tmj`.
 
 ## Layout
 

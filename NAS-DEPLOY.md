@@ -32,7 +32,9 @@ WorkAdventure `v1.28.9`:
 - mautrix-discord
 - Jitsi web / prosody / jicofo / jvb / jibri `stable-9823`
 
-Start room env (set 2026-08-19): `START_ROOM_URL=/_/global/workadventure.github.io/nature-office/map.json`
+Start room env (set 2026-08-19): `START_ROOM_URL=/_/global/app.supersmartagents.com/maps/nature-office/map.json`
+
+The map files live in the NAS `maps/nature-office/` bind mount (Traefik `/maps` → nginx). Do not point production at `workadventure.github.io/nature-office/map.json`: that copy leaves `{{{ PeanutButter }}}` unreplaced and 404s in meeting-room iframes.
 
 ## Secret handling
 

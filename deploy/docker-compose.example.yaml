@@ -48,7 +48,7 @@ services:
       - FRONT_URL=/
       - INTERNAL_MAP_STORAGE_URL=http://map-storage:3000
       - PUBLIC_MAP_STORAGE_URL=https://app.supersmartagents.com/map-storage
-      - START_ROOM_URL=/_/global/workadventure.github.io/nature-office/map.json
+      - START_ROOM_URL=/_/global/app.supersmartagents.com/maps/nature-office/map.json
       - OPENID_PROMPT=login
       - OPENID_WOKA_NAME_POLICY=user_input
       - OPENID_CLIENT_ID=
