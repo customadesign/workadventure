@@ -3,8 +3,17 @@ const crypto = require("crypto");
 
 const SECRET = process.env.AUTH_SECRET;
 const LOGIN_URL = process.env.LOGIN_URL || "https://auth.supersmartagents.com/login";
+const START_ROOM_URL =
+  process.env.START_ROOM_URL ||
+  "/_/global/app.supersmartagents.com/maps/nature-office/map.json";
 const COOKIE_NAME = "wa-session";
 const PORT = 3000;
+
+function appRedirectPath(forwardedUri) {
+  const path = forwardedUri || "/";
+  if (path === "/" || path === "") return START_ROOM_URL;
+  return path;
+}
 
 if (!SECRET) {
   console.error("AUTH_SECRET environment variable is required");
@@ -58,7 +67,7 @@ const server = http.createServer((req, res) => {
   const token = cookies[COOKIE_NAME];
 
   if (!token) {
-    const redirect = req.headers["x-forwarded-uri"] || "/";
+    const redirect = appRedirectPath(req.headers["x-forwarded-uri"]);
     res.writeHead(302, {
       Location: `${LOGIN_URL}?redirect=https://app.supersmartagents.com${redirect}`,
     });
@@ -68,7 +77,7 @@ const server = http.createServer((req, res) => {
 
   const payload = verifyJwt(token);
   if (!payload) {
-    const redirect = req.headers["x-forwarded-uri"] || "/";
+    const redirect = appRedirectPath(req.headers["x-forwarded-uri"]);
     res.writeHead(302, {
       Location: `${LOGIN_URL}?redirect=https://app.supersmartagents.com${redirect}`,
     });

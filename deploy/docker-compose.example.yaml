@@ -121,6 +121,13 @@ services:
       traefik.http.routers.play.middlewares: "wa-auth@docker"
       traefik.http.routers.play.service: play
       traefik.http.services.play.loadbalancer.server.port: "3000"
+      traefik.http.middlewares.redirect-start-room.redirectregex.regex: "^https?://[^/]+/?$"
+      traefik.http.middlewares.redirect-start-room.redirectregex.replacement: "https://app.supersmartagents.com/_/global/app.supersmartagents.com/maps/nature-office/map.json"
+      traefik.http.routers.play-root.rule: "Host(`app.supersmartagents.com`) && Path(`/`)"
+      traefik.http.routers.play-root.entryPoints: "web"
+      traefik.http.routers.play-root.middlewares: "redirect-start-room,wa-auth@docker"
+      traefik.http.routers.play-root.priority: "200"
+      traefik.http.routers.play-root.service: play
       traefik.http.routers.play-ws.rule: "Host(`app.supersmartagents.com`) && PathPrefix(`/ws/`)"
       traefik.http.routers.play-ws.entryPoints: "web"
       traefik.http.routers.play-ws.service: play-ws
@@ -275,6 +282,7 @@ services:
     environment:
       - AUTH_SECRET=${AUTH_SECRET}
       - LOGIN_URL=https://auth.supersmartagents.com/login
+      - START_ROOM_URL=/_/global/app.supersmartagents.com/maps/nature-office/map.json
     volumes:
       - ./auth-verifier:/app
     labels:

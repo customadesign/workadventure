@@ -36,6 +36,8 @@ Start room env (set 2026-08-19): `START_ROOM_URL=/_/global/app.supersmartagents.
 
 The map files live in the NAS `maps/nature-office/` bind mount (Traefik `/maps` → nginx). Do not point production at `workadventure.github.io/nature-office/map.json`: that copy leaves `{{{ PeanutButter }}}` unreplaced and 404s in meeting-room iframes.
 
+`https://app.supersmartagents.com/` is a Traefik `Path(/)` redirect (priority 200) to the Nature office start room. That bypasses WorkAdventure’s `localStorage.lastRoomUrl` restore, which otherwise sends returning browsers back to whatever map they last visited. Auth-verifier and wa-auth also rewrite a bare `/` login redirect to the same room.
+
 ## Secret handling
 
 The live compose file embeds secret values. This repo keeps only `deploy/docker-compose.example.yaml` with `${VAR}` placeholders and `deploy/.env.example` with names. Do not copy the live compose into git, Obsidian, Graphify, or Qdrant.

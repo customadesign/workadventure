@@ -13,6 +13,7 @@ Do not copy the live NAS compose or `.env` into notes, commits, or `qmem store`.
 - This SSD repo is the Orca worktree and the indexed source.
 - Live runtime: `/Volumes/docker/workadventure` on the NAS SMB share.
 - Start room (production): `/_/global/app.supersmartagents.com/maps/nature-office/map.json`
+- `https://app.supersmartagents.com/` must 302 to that room. Do not leave `/` as the post-login URL — play restores `lastRoomUrl` for empty paths.
 - Meeting-room websites: use the self-hosted `maps/nature-office` copy. The upstream GitHub Pages map leaves `{{{ PeanutButter }}}` (and sibling room names) unreplaced.
 
 ## Auth
