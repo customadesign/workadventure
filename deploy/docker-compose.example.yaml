@@ -1,9 +1,11 @@
 services:
   reverse-proxy:
+    container_name: workadventure-reverse-proxy-1
     image: traefik:v3.6.1
     command:
       - --log.level=WARN
       - --providers.docker
+      - --providers.docker.network=workadventure_default
       - --providers.docker.exposedbydefault=false
       - --entryPoints.web.address=:80
       - --entryPoints.web.transport.respondingTimeouts.readTimeout=0
@@ -11,16 +13,10 @@ services:
       - --entryPoints.web.transport.respondingTimeouts.idleTimeout=3600s
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
+    networks:
+      - default
+      - coolify
     restart: unless-stopped
-
-  cloudflared:
-    image: cloudflare/cloudflared:latest
-    command: tunnel --no-autoupdate run
-    environment:
-      - TUNNEL_TOKEN=${TUNNEL_TOKEN}
-    restart: unless-stopped
-    depends_on:
-      - reverse-proxy
 
   play:
     image: thecodingmachine/workadventure-play:v1.28.9
@@ -75,7 +71,6 @@ services:
       - ROOM_API_PORT=50051
       - ROOM_API_SECRET_KEY=${ROOM_API_SECRET_KEY}
       - GRPC_VERBOSITY=ERROR
-      - GRPC_TRACE=all
       - SENTRY_ORG=
       - SENTRY_PROJECT=
       - SENTRY_DSN_FRONT=
@@ -118,11 +113,18 @@ services:
       traefik.enable: "true"
       traefik.http.routers.play.rule: "Host(`app.supersmartagents.com`) && PathPrefix(`/`)"
       traefik.http.routers.play.entryPoints: "web"
-      traefik.http.routers.play.middlewares: "wa-auth@docker"
+      traefik.http.routers.play.middlewares: "wa-auth@docker,wa-compress@docker"
       traefik.http.routers.play.service: play
       traefik.http.services.play.loadbalancer.server.port: "3000"
       traefik.http.middlewares.redirect-start-room.redirectregex.regex: "^https?://.*$"
       traefik.http.middlewares.redirect-start-room.redirectregex.replacement: "https://app.supersmartagents.com/_/global/app.supersmartagents.com/maps/nature-office/map.json"
+      traefik.http.middlewares.wa-compress.compress: "true"
+      traefik.http.middlewares.wa-static-cache.headers.customResponseHeaders.Cache-Control: "public, max-age=2592000"
+      traefik.http.routers.play-static.rule: "Host(`app.supersmartagents.com`) && (PathPrefix(`/assets/`) || PathPrefix(`/resources/`) || PathPrefix(`/static/`) || PathPrefix(`/images/`))"
+      traefik.http.routers.play-static.entryPoints: "web"
+      traefik.http.routers.play-static.middlewares: "wa-compress@docker,wa-static-cache@docker"
+      traefik.http.routers.play-static.priority: "150"
+      traefik.http.routers.play-static.service: "play"
       traefik.http.routers.play-root.rule: "Host(`app.supersmartagents.com`) && Path(`/`)"
       traefik.http.routers.play-root.entryPoints: "web"
       traefik.http.routers.play-root.middlewares: "redirect-start-room,wa-auth@docker"
@@ -333,6 +335,7 @@ services:
     restart: unless-stopped
 
   mautrix-discord:
+    profiles: ["discord-bridge"]
     image: dock.mau.dev/mautrix/discord:latest
     volumes:
       - ./mautrix-discord:/data
@@ -449,7 +452,7 @@ services:
     image: jitsi/jvb:stable-9823
     environment:
       - JVB_AUTH_PASSWORD=${JVB_AUTH_PASSWORD}
-      - JVB_ADVERTISE_IPS=192.168.50.197
+      - JVB_ADVERTISE_IPS=5.222.64.98
       - JVB_PORT=10000
       - JVB_STUN_SERVERS=stun:stun.relay.metered.ca:80
       - XMPP_AUTH_DOMAIN=auth.meet.jitsi
@@ -501,6 +504,8 @@ services:
       meet.jitsi:
 
 networks:
+  coolify:
+    external: true
   meet.jitsi:
 
 volumes:
